@@ -268,7 +268,7 @@ function update(rdt){
   if(S.inv>0)S.inv-=dt;if(S.shake>0)S.shake-=rdt*1.6;if(S.glitch>0)S.glitch-=rdt;if(S.flash>0)S.flash-=rdt;
   if(S.multT>0&&(S.multT-=dt)<=0&&S.mult>1){S.mult--;S.multT=1.4}
   // vệt khói động cơ
-  if(S.mode!=='over')for(const sx of[-.42,.42])S.parts.push({x:S.px+sx*Math.cos(S.roll*4),y:.3,z:S.pz-.7,vx:0,vy:0,vz:0,a:0,sp:0,l:S.boost?.55:.35,c:S.boost?'#ffffff':'#ff2e88',k:'trail'});
+  if(S.mode!=='over')for(const sx of[-.51,.51])S.parts.push({x:S.px+sx*Math.cos(S.roll*4),y:.3,z:S.pz-1.4,vx:0,vy:0,vz:0,a:0,sp:0,l:S.boost?.55:.35,c:S.boost?'#ffffff':'#ff2e88',k:'trail'});
   // sinh màn
   const gap=play?clamp(34-S.t*.13,17,34):30;
   while(S.nextZ<S.pz+FAR){spawn(S.nextZ);S.nextZ+=gap}
@@ -334,17 +334,60 @@ function drawShip(){
   // bóng đổ phát sáng trên sàn
   const sh=P(S.px,0,S.pz);if(sh){g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(sh[0],sh[1],0,sh[0],sh[1],sh[2]*1.6);gr.addColorStop(0,S.boost?'#22e4ff88':'#ff2e8866');gr.addColorStop(1,'#00000000');g.fillStyle=gr;g.beginPath();g.ellipse(sh[0],sh[1],sh[2]*1.6,sh[2]*.4,0,0,7);g.fill();g.globalCompositeOperation='source-over'}
   if(S.inv>0&&Math.floor(S.inv*12)%2)return;
-  const N=V([0,.12,1.5]),L=V([-.95,0,-.55]),R=V([.95,0,-.55]),T=V([0,.42,-.45]),B=V([0,-.05,-.6]),FL=V([-.8,.38,-.75]),FR=V([.8,.38,-.75]);
-  if(!N||!L||!R||!T||!B)return;
-  const faces=[[N,L,T],[N,T,R],[L,T,R,B]],fill=['#1d0c44','#2b1260','#0c0420'];
-  faces.forEach((p,i)=>{poly(p);g.fillStyle=fill[i];g.fill()});
-  g.globalCompositeOperation='lighter';g.strokeStyle=S.boost?'#ffffff':'#22e4ff';
-  for(const [lw,al] of[[9,.18],[2.4,1]]){g.lineWidth=lw;g.globalAlpha=al;g.beginPath();for(const p of faces){g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath()}line(L,FL);line(R,FR);g.stroke()}
-  g.globalAlpha=1;
-  for(const sx of[-.42,.42]){const e=V([sx,.15,-.6]);if(!e)continue;const r=e[2]*(S.boost?.55:.32)*(1+Math.sin(S.clock*40)*.12);
-    const gr=g.createRadialGradient(e[0],e[1],0,e[0],e[1],r);gr.addColorStop(0,'#ffffff');gr.addColorStop(.3,S.boost?'#22e4ff':'#ff2e88');gr.addColorStop(1,'#00000000');g.fillStyle=gr;g.beginPath();g.arc(e[0],e[1],r,0,7);g.fill()}
-  if(S.boost){const c=V([0,.2,.3]);if(c){g.strokeStyle='#22e4ff';g.globalAlpha=.35+Math.sin(S.clock*30)*.15;g.lineWidth=3;g.beginPath();g.ellipse(c[0],c[1],c[2]*1.45,c[2]*.7,b,0,7);g.stroke();g.globalAlpha=1}}
+  const bs=S.boost,ED=bs?'#ffffff':'#22e4ff',AC='#ff2e88',k=C.f/700;
+  const face=(p,fill,edge,lw=1.2)=>{if(p.some(q=>!q))return;poly(p);g.fillStyle=fill;g.fill();if(edge){g.strokeStyle=edge;g.lineWidth=lw*k;g.stroke()}};
+  const glow=(segs,col,w)=>{g.globalCompositeOperation='lighter';g.strokeStyle=col;g.lineCap='round';
+    for(const [m,al] of[[4.5,.16],[1,1]]){g.lineWidth=w*m*k;g.globalAlpha=al;g.beginPath();for(const [a,c] of segs)line(a,c);g.stroke()}
+    g.globalAlpha=1;g.globalCompositeOperation='source-over'};
+  const dot=(p,r,col)=>{if(!p)return;g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
+    gr.addColorStop(0,'#ffffff');gr.addColorStop(.25,col);gr.addColorStop(1,'#00000000');g.fillStyle=gr;g.beginPath();g.arc(p[0],p[1],r,0,7);g.fill();g.globalCompositeOperation='source-over'};
+  // cánh tam giác vuốt ngược
+  for(const s of[-1,1]){
+    const rf=V([s*.24,.1,.8]),tf=V([s*1.08,.02,-.28]),tr=V([s*1.22,0,-.7]),rr=V([s*.3,.08,-.62]);
+    face([rf,tf,tr,rr],s<0?'#170a3c':'#21104f','#3b2a80');
+    face([V([s*1.08,.02,-.28]),V([s*1.22,0,-.7]),V([s*1.24,.12,-.74]),V([s*1.1,.12,-.36])],'#2a1466');
+    glow([[V([s*.45,.09,.32]),V([s*1.02,.03,-.44])]],AC,1.5);
+    glow([[rf,tf],[tf,tr]],ED,1.8);
+  }
+  // thân
+  const N=V([0,.16,1.8]),Ls=V([-.3,.24,.15]),Rs=V([.3,.24,.15]),Sp=V([0,.44,-.05]),RL=V([-.32,.22,-.8]),RR=V([.32,.22,-.8]),RT=V([0,.42,-.82]),BT=V([0,.02,-.8]);
+  face([N,Ls,RL,BT],'#0b0520');face([N,BT,RR,Rs],'#0e0628');
+  face([N,Ls,Sp],'#2a1466');face([N,Sp,Rs],'#3a1d85');
+  face([Ls,RL,RT,Sp],'#1d0d4a');face([Sp,RT,RR,Rs],'#28125e');
+  glow([[N,Ls],[N,Rs],[Ls,RL],[Rs,RR]],ED,1.6);
+  glow([[V([0,.22,1.6]),V([0,.3,.95])]],AC,1.4);
+  // động cơ hai bên
+  for(const s of[-1,1]){
+    const a=s*.38,c=s*.64,T1=V([a,.32,.15]),T2=V([c,.32,.15]),T3=V([c,.32,-.92]),T4=V([a,.32,-.92]),O1=V([c,.08,.15]),O2=V([c,.08,-.92]),I2=V([a,.08,-.92]);
+    face([T2,O1,O2,T3],'#120830');face([T1,T2,T3,T4],'#26125c','#3b2a80');
+    face([T4,T3,O2,I2],'#05020c',ED,1.4);
+    glow([[T2,T3]],AC,1.3);
+  }
+  // buồng lái kính
+  const Cf=V([0,.3,.9]),Cl=V([-.17,.32,.4]),Cr=V([.17,.32,.4]),Ct=V([0,.56,.28]),Cb=V([0,.44,-.04]);
+  face([Cf,Cl,Ct],'#176a94','#9ff3ff',.8);face([Cf,Ct,Cr],'#36b7e6','#9ff3ff',.8);
+  face([Cl,Cb,Ct],'#11506f','#9ff3ff',.8);face([Ct,Cb,Cr],'#1f88b8','#9ff3ff',.8);
+  glow([[V([.02,.36,.78]),V([.03,.53,.34])]],'#ffffff',1.1);
+  // đuôi đứng đôi, nghiêng ra ngoài
+  for(const s of[-1,1]){
+    const bf=V([s*.2,.4,-.32]),br=V([s*.26,.4,-.84]),tr=V([s*.5,.9,-.98]),tf=V([s*.45,.86,-.7]);
+    face([bf,tf,tr,br],s<0?'#1a0b42':'#2a1468','#3b2a80');
+    glow([[bf,tf],[tf,tr]],AC,1.7);
+  }
+  // đèn đầu cánh nhấp nháy
+  const bl=Math.sin(S.clock*7)>.2;
+  dot(V([-1.23,.05,-.72]),(bl?12:6)*k,'#ff3355');dot(V([1.23,.05,-.72]),(bl?6:12)*k,'#33ffaa');
+  // lửa động cơ
+  g.globalCompositeOperation='lighter';
+  for(const s of[-1,1]){
+    const e=V([s*.51,.2,-.93]),L=(bs?2.6:1.1)*(.85+Math.random()*.3),t=V([s*.51,.2,-.93-L]);if(!e||!t)continue;
+    const dx=t[0]-e[0],dy=t[1]-e[1],d=Math.hypot(dx,dy)||1,w=e[2]*(bs?.15:.11),nx=-dy/d*w,ny=dx/d*w;
+    const gr=g.createLinearGradient(e[0],e[1],t[0],t[1]);gr.addColorStop(0,'#ffffff');gr.addColorStop(.25,bs?'#22e4ff':'#ff5fa8');gr.addColorStop(1,'#00000000');
+    g.fillStyle=gr;g.beginPath();g.moveTo(e[0]+nx,e[1]+ny);g.quadraticCurveTo(e[0]+dx*.4+nx*1.3,e[1]+dy*.4+ny*1.3,t[0],t[1]);g.quadraticCurveTo(e[0]+dx*.4-nx*1.3,e[1]+dy*.4-ny*1.3,e[0]-nx,e[1]-ny);g.fill();
+  }
   g.globalCompositeOperation='source-over';
+  for(const s of[-1,1])dot(V([s*.51,.2,-.93]),V([0,0,-.93])[2]*(bs?.34:.2)*(1+Math.sin(S.clock*40+s)*.1),bs?'#22e4ff':'#ff2e88');
+  if(bs){const c=V([0,.3,.3]);if(c){g.globalCompositeOperation='lighter';g.strokeStyle='#22e4ff';g.globalAlpha=.3+Math.sin(S.clock*30)*.12;g.lineWidth=3*k;g.beginPath();g.ellipse(c[0],c[1],c[2]*1.55,c[2]*.75,b,0,7);g.stroke();g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
 }
 
 function draw(){
